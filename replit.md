@@ -16,6 +16,7 @@ A web application for running, explaining, and creating InfoWorks ICM Ruby scrip
 4. AI assistant for ICM Ruby scripting questions
 5. Template generator for common ICM tasks
 6. Example scripts library
+7. Comprehensive API documentation with all ICM Ruby classes and methods
 
 ## File Structure
 ```
@@ -23,9 +24,12 @@ A web application for running, explaining, and creating InfoWorks ICM Ruby scrip
 │   ├── main.py           # Flask application
 │   ├── ai_service.py     # AI integration service
 │   ├── templates/
-│   │   └── index.html    # Web interface
+│   │   ├── index.html    # Main web interface
+│   │   └── documentation.html  # API documentation
 │   └── static/
-│       ├── css/style.css
+│       ├── css/
+│       │   ├── style.css
+│       │   └── docs.css
 │       └── js/app.js
 ├── examples/             # Example ICM Ruby scripts
 │   ├── 01_hello_world.rb

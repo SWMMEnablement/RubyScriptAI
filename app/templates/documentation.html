@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICM Ruby Documentation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/docs.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 InfoWorks ICM Ruby API Documentation</h1>
+            <p>Complete reference guide for Ruby scripting in InfoWorks ICM</p>
+            <a href="/" class="back-link">← Back to Script Runner</a>
+        </header>
+
+        <div class="docs-layout">
+            <nav class="docs-sidebar">
+                <h3>Table of Contents</h3>
+                <ul class="docs-nav">
+                    <li><a href="#introduction">Introduction</a></li>
+                    <li><a href="#getting-started">Getting Started</a></li>
+                    <li><a href="#running-scripts">Running Scripts</a></li>
+                    <li><a href="#database">Working with Database</a></li>
+                    <li><a href="#networks">Working with Networks</a></li>
+                    <li><a href="#dates-times">Dates and Times</a></li>
+                    <li class="section-header">Core Classes</li>
+                    <li><a href="#wsapplication">WSApplication</a></li>
+                    <li><a href="#wsopennetwork">WSOpenNetwork</a></li>
+                    <li><a href="#wsrowobject">WSRowObject</a></li>
+                    <li><a href="#wsnode">WSNode</a></li>
+                    <li><a href="#wslink">WSLink</a></li>
+                    <li><a href="#wsdatabase">WSDatabase</a></li>
+                    <li><a href="#wsmodelobject">WSModelObject</a></li>
+                    <li class="section-header">Advanced Classes</li>
+                    <li><a href="#wsnumbatnetworkobject">WSNumbatNetworkObject</a></li>
+                    <li><a href="#wssimobject">WSSimObject</a></li>
+                    <li><a href="#wsvalidation">WSValidation</a></li>
+                    <li><a href="#wstableinfo">WSTableInfo</a></li>
+                    <li><a href="#wsfieldinfo">WSFieldInfo</a></li>
+                    <li class="section-header">Appendix</li>
+                    <li><a href="#addons">Add-ons</a></li>
+                    <li><a href="#encoding">Character Encoding</a></li>
+                    <li><a href="#network-tables">Network Tables</a></li>
+                    <li><a href="#odic-odec">Import/Export (ODIC/ODEC)</a></li>
+                </ul>
+            </nav>
+
+            <main class="docs-content">
+                <section id="introduction">
+                    <h2>Introduction to Ruby Scripting in InfoWorks</h2>
+                    <p>InfoWorks ICM provides a powerful Ruby scripting interface for automating tasks, manipulating network data, and performing batch operations. This documentation covers the complete API reference.</p>
+                    <div class="info-box">
+                        <strong>Note:</strong> This is reference documentation. For interactive examples and AI-powered assistance, return to the <a href="/">Script Runner</a>.
+                    </div>
+                </section>
+
+                <section id="getting-started">
+                    <h2>Getting Started</h2>
+                    <h3>Introduction to Scripts</h3>
+                    <p>Ruby scripts in InfoWorks ICM allow you to:</p>
+                    <ul>
+                        <li>Automate repetitive tasks</li>
+                        <li>Process large amounts of network data</li>
+                        <li>Import and export data in various formats</li>
+                        <li>Perform custom calculations and analysis</li>
+                        <li>Integrate with external tools and databases</li>
+                    </ul>
+                </section>
+
+                <section id="running-scripts">
+                    <h2>Running Scripts</h2>
+                    
+                    <h3>From the User Interface</h3>
+                    <p>To run a script from the InfoWorks ICM interface:</p>
+                    <ol>
+                        <li>Open a network in InfoWorks ICM</li>
+                        <li>Go to <strong>Network → Run Ruby Script</strong></li>
+                        <li>Select your .rb script file</li>
+                        <li>View output in the Script Output window</li>
+                    </ol>
+
+                    <h3>From Exchange (Command Line)</h3>
+                    <div class="code-block">
+                        <pre>IExchange.exe --net="NetworkName" --script="path/to/script.rb"</pre>
+                    </div>
+                    <p>Command line options allow for automation and batch processing.</p>
+                </section>
+
+                <section id="database">
+                    <h2>Working with the Database</h2>
+                    <p>Access and manipulate the InfoWorks database using Ruby scripts:</p>
+                    <div class="code-block">
+                        <pre># Open database
+db = WSApplication.open('C:/path/to/database.icmm')
+
+# List model objects
+objects = db.list_model_objects
+
+# Get specific object
+network = db.model_object_from_type_and_id('Model Network', 'MyNetwork')</pre>
+                    </div>
+                </section>
+
+                <section id="networks">
+                    <h2>Working with Networks</h2>
+                    <p>Network manipulation is the core of ICM Ruby scripting:</p>
+                    <div class="code-block">
+                        <pre># Get current network
+net = WSApplication.current_network
+
+# Access nodes
+nodes = net.row_objects('_nodes')
+nodes.each do |node|
+  puts "Node: #{node.id} at (#{node.x}, #{node.y})"
+end
+
+# Access links
+links = net.row_objects('_links')
+links.each do |link|
+  puts "Link: #{link.id}, Diameter: #{link['diameter']}"
+end
+
+# Commit changes
+net.commit('Updated network data')</pre>
+                    </div>
+                </section>
+
+                <section id="dates-times">
+                    <h2>Dates and Times</h2>
+                    <p>Handle temporal data in ICM scripts:</p>
+                    <div class="code-block">
+                        <pre># Ruby Time objects
+start_time = Time.new(2024, 1, 1, 0, 0, 0)
+end_time = Time.new(2024, 12, 31, 23, 59, 59)
+
+# Format for ICM
+formatted = start_time.strftime('%Y-%m-%d %H:%M:%S')</pre>
+                    </div>
+                </section>
+
+                <section id="wsapplication">
+                    <h2>WSApplication</h2>
+                    <p>The top-level class providing access to the InfoWorks application.</p>
+                    
+                    <h3>Key Methods</h3>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>current_network</code></td>
+                                <td>Returns the currently open network</td>
+                                <td><code>net = WSApplication.current_network</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>version</code></td>
+                                <td>Returns InfoWorks version string</td>
+                                <td><code>WSApplication.version</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>message_box(text, title, type)</code></td>
+                                <td>Display message dialog</td>
+                                <td><code>WSApplication.message_box('Hello', 'Info', 'OK')</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>prompt_grid(title, layout, cancel)</code></td>
+                                <td>Display custom input dialog</td>
+                                <td><code>WSApplication.prompt_grid('Input', layout, true)</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>folder_dialog(title)</code></td>
+                                <td>Show folder selection dialog</td>
+                                <td><code>path = WSApplication.folder_dialog('Select Folder')</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section id="wsopennetwork">
+                    <h2>WSOpenNetwork</h2>
+                    <p>Represents an open network and provides access to network objects.</p>
+                    
+                    <h3>Key Methods</h3>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>Description</th>
+                                <th>Example</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>row_objects(table)</code></td>
+                                <td>Get collection of objects from table</td>
+                                <td><code>nodes = net.row_objects('_nodes')</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>row_object(category, id)</code></td>
+                                <td>Get single object by category and ID</td>
+                                <td><code>node = net.row_object('_nodes', 'N001')</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>clear_selection</code></td>
+                                <td>Clear all selected objects</td>
+                                <td><code>net.clear_selection</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>commit(comment)</code></td>
+                                <td>Commit changes to network</td>
+                                <td><code>net.commit('Updated elevations')</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>table_info(table)</code></td>
+                                <td>Get metadata about table</td>
+                                <td><code>info = net.table_info('hw_node')</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>tables</code></td>
+                                <td>List all available tables</td>
+                                <td><code>all_tables = net.tables</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Common Table Names</h3>
+                    <ul>
+                        <li><code>_nodes</code> - All nodes in network</li>
+                        <li><code>_links</code> - All links in network</li>
+                        <li><code>_subcatchments</code> - All subcatchments</li>
+                        <li><code>hw_node</code> - Hydraulic nodes</li>
+                        <li><code>hw_conduit</code> - Conduits/pipes</li>
+                        <li><code>cams_manhole</code> - Manholes (collection networks)</li>
+                        <li><code>hw_pump</code> - Pumps</li>
+                        <li><code>hw_orifice</code> - Orifices</li>
+                        <li><code>hw_weir</code> - Weirs</li>
+                    </ul>
+                </section>
+
+                <section id="wsrowobject">
+                    <h2>WSRowObject</h2>
+                    <p>Represents a single network object (node, link, subcatchment, etc.).</p>
+                    
+                    <h3>Field Access</h3>
+                    <div class="code-block">
+                        <pre># Get field value
+elevation = node['ground_level']
+diameter = link['diameter']
+
+# Set field value
+node['ground_level'] = 100.0
+link['diameter'] = 300
+
+# Write changes
+node.write
+
+# Alternative syntax (if no name conflicts)
+x_coord = node.x
+y_coord = node.y</pre>
+                    </div>
+
+                    <h3>Key Properties</h3>
+                    <table class="api-table">
+                        <thead>
+                            <tr>
+                                <th>Property</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>id</code></td>
+                                <td>Object identifier</td>
+                            </tr>
+                            <tr>
+                                <td><code>selected</code></td>
+                                <td>Selection state (get/set)</td>
+                            </tr>
+                            <tr>
+                                <td><code>table_info</code></td>
+                                <td>Table metadata</td>
+                            </tr>
+                            <tr>
+                                <td><code>write</code></td>
+                                <td>Save changes to object</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section id="wsnode">
+                    <h2>WSNode</h2>
+                    <p>Specialized class for node objects with navigation capabilities.</p>
+                    
+                    <h3>Navigation Methods</h3>
+                    <div class="code-block">
+                        <pre># Get upstream links
+upstream = node.us_links
+upstream.each { |link| puts link.id }
+
+# Get downstream links
+downstream = node.ds_links
+downstream.each { |link| puts link.id }</pre>
+                    </div>
+                </section>
+
+                <section id="wslink">
+                    <h2>WSLink</h2>
+                    <p>Specialized class for link objects with navigation capabilities.</p>
+                    
+                    <h3>Navigation Methods</h3>
+                    <div class="code-block">
+                        <pre># Get upstream node
+us_node = link.us_node
+puts "Upstream: #{us_node.id}"
+
+# Get downstream node
+ds_node = link.ds_node
+puts "Downstream: #{ds_node.id}"</pre>
+                    </div>
+                </section>
+
+                <section id="wsdatabase">
+                    <h2>WSDatabase</h2>
+                    <p>Provides access to the InfoWorks database and model objects.</p>
+                    
+                    <h3>Key Methods</h3>
+                    <div class="code-block">
+                        <pre># Open database
+db = WSApplication.open('database.icmm')
+
+# List all model objects
+objects = db.list_model_objects
+
+# Get specific object by type and ID
+network = db.model_object_from_type_and_id('Model Network', 'NetworkID')
+
+# Create new object
+new_net = db.new_model_object('Model Network', 'NewNetwork')</pre>
+                    </div>
+                </section>
+
+                <section id="wsmodelobject">
+                    <h2>WSModelObject</h2>
+                    <p>Represents database objects like networks, simulations, and stored queries.</p>
+                    
+                    <h3>Properties</h3>
+                    <ul>
+                        <li><code>id</code> - Object identifier</li>
+                        <li><code>type</code> - Object type (Network, Simulation, etc.)</li>
+                        <li><code>path</code> - Database path</li>
+                    </ul>
+                </section>
+
+                <section id="wsnumbatnetworkobject">
+                    <h2>WSNumbatNetworkObject</h2>
+                    <p>Extended network object with import/export capabilities.</p>
+                    
+                    <h3>ODIC/ODEC Methods</h3>
+                    <div class="code-block">
+                        <pre># Import data
+net.odic_import_ex(
+  'CSV',                    # File type
+  'config.cfg',             # Config file
+  {'Error File' => 'err.txt'},  # Options
+  'hw_node',                # Table
+  'nodes.csv'               # Source file
+)
+
+# Export data
+net.odec_export_ex(
+  'CSV',
+  'export_config.cfg',
+  {'Use Display Names' => true},
+  'hw_node', 'exported_nodes.csv',
+  'hw_conduit', 'exported_conduits.csv'
+)</pre>
+                    </div>
+                </section>
+
+                <section id="wssimobject">
+                    <h2>WSSimObject</h2>
+                    <p>Represents simulation objects and run configurations.</p>
+                    
+                    <h3>Running Simulations</h3>
+                    <div class="code-block">
+                        <pre># Get simulation object
+sim = db.model_object_from_type_and_id('Sim', 'MySimulation')
+
+# Run simulation
+sim.run</pre>
+                    </div>
+                </section>
+
+                <section id="wsvalidation">
+                    <h2>WSValidation</h2>
+                    <p>Validation object for checking network integrity.</p>
+                    
+                    <div class="code-block">
+                        <pre># Run validation
+validation = net.validate
+
+# Check results
+validation.validations.each do |v|
+  puts "#{v.level}: #{v.message}"
+end</pre>
+                    </div>
+                </section>
+
+                <section id="wstableinfo">
+                    <h2>WSTableInfo</h2>
+                    <p>Provides metadata about network tables.</p>
+                    
+                    <h3>Properties</h3>
+                    <div class="code-block">
+                        <pre>table_info = net.table_info('hw_node')
+
+puts table_info.name          # Table name
+puts table_info.description   # Description
+table_info.fields.each do |field|
+  puts field.name             # Field name
+end</pre>
+                    </div>
+                </section>
+
+                <section id="wsfieldinfo">
+                    <h2>WSFieldInfo</h2>
+                    <p>Metadata about individual table fields.</p>
+                    
+                    <h3>Properties</h3>
+                    <ul>
+                        <li><code>name</code> - Field name</li>
+                        <li><code>description</code> - Field description</li>
+                        <li><code>data_type</code> - Data type (String, Double, Integer, etc.)</li>
+                        <li><code>read_only</code> - Whether field is read-only</li>
+                    </ul>
+                </section>
+
+                <section id="addons">
+                    <h2>Add-ons</h2>
+                    <p>Ruby scripts can be added to the InfoWorks interface as custom menu items.</p>
+                    
+                    <h3>Creating Add-ons</h3>
+                    <ol>
+                        <li>Place .rb files in the Add-ons directory</li>
+                        <li>Scripts appear in Tools → Ruby Addons menu</li>
+                        <li>Limited to 10 addon scripts</li>
+                    </ol>
+                </section>
+
+                <section id="encoding">
+                    <h2>Character Encoding</h2>
+                    <p>InfoWorks ICM supports UTF-8 character encoding for international characters.</p>
+                    
+                    <div class="code-block">
+                        <pre># Set UTF-8 encoding at start of script
+# encoding: utf-8
+
+# Handle special characters
+node_name = "Nœud Spécial"</pre>
+                    </div>
+                </section>
+
+                <section id="network-tables">
+                    <h2>Network Tables Reference</h2>
+                    
+                    <h3>Hydraulic Tables</h3>
+                    <ul>
+                        <li><code>hw_node</code> - Nodes</li>
+                        <li><code>hw_conduit</code> - Conduits</li>
+                        <li><code>hw_pump</code> - Pumps</li>
+                        <li><code>hw_orifice</code> - Orifices</li>
+                        <li><code>hw_weir</code> - Weirs</li>
+                        <li><code>hw_subcatchment</code> - Subcatchments</li>
+                        <li><code>hw_land_use</code> - Land use</li>
+                    </ul>
+
+                    <h3>Collection Network Tables</h3>
+                    <ul>
+                        <li><code>cams_manhole</code> - Manholes</li>
+                        <li><code>cams_pipe</code> - Pipes</li>
+                        <li><code>cams_cso</code> - CSO structures</li>
+                        <li><code>cams_pump</code> - Pump stations</li>
+                    </ul>
+                </section>
+
+                <section id="odic-odec">
+                    <h2>Import/Export (ODIC/ODEC) Scripts</h2>
+                    <p>Open Data Import Centre (ODIC) and Export Centre (ODEC) allow custom Ruby scripts for data transformation.</p>
+                    
+                    <h3>ODIC Import Script Structure</h3>
+                    <div class="code-block">
+                        <pre>class Importer
+  def self.OnBeginNode(importer)
+    # Initialize before import
+  end
+  
+  def self.OnBeginRecordNode(importer)
+    # Before each record
+  end
+  
+  def self.OnEndRecordNode(importer)
+    # Modify imported data
+    # Access: importer['field_name']
+    importer['custom_field'] = calculated_value
+  end
+  
+  def self.OnEndNode(importer)
+    # Cleanup after import
+  end
+end</pre>
+                    </div>
+
+                    <h3>ODEC Export Script Structure</h3>
+                    <div class="code-block">
+                        <pre>class Exporter
+  def self.OnBeginNode(exporter)
+    # Initialize before export
+  end
+  
+  def self.OnRecordNode(exporter)
+    # Custom export logic per record
+    # Access: exporter['field_name']
+  end
+  
+  def self.OnEndNode(exporter)
+    # Cleanup after export
+  end
+end</pre>
+                    </div>
+
+                    <h3>Supported File Types</h3>
+                    <ul>
+                        <li><code>CSV</code> - Comma-separated values</li>
+                        <li><code>SHP</code> - ESRI Shapefile</li>
+                        <li><code>MIF</code> - MapInfo Interchange Format</li>
+                        <li><code>TAB</code> - MapInfo TAB format</li>
+                        <li><code>GDB</code> - ESRI Geodatabase</li>
+                    </ul>
+                </section>
+
+                <div class="footer-nav">
+                    <a href="/" class="btn btn-primary">← Return to Script Runner</a>
+                </div>
+            </main>
+        </div>
+    </div>
+</body>
+</html>

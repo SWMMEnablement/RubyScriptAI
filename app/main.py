@@ -11,6 +11,10 @@ ai_service = AIService()
 def index():
     return render_template('index.html')
 
+@app.route('/docs')
+def documentation():
+    return render_template('documentation.html')
+
 @app.route('/api/run-script', methods=['POST'])
 def run_script():
     """Execute Ruby script and return output
