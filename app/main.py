@@ -1,11 +1,17 @@
 import os
 import subprocess
 import tempfile
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, render_template, request, jsonify, send_file
+from werkzeug.utils import secure_filename
 from .ai_service import AIService
 
 app = Flask(__name__)
+app.config['UPLOAD_FOLDER'] = 'uploaded_scripts'
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB max file size
 ai_service = AIService()
+
+# Ensure upload directory exists
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 @app.route('/')
 def index():
@@ -186,6 +192,129 @@ puts "Import complete"
         return jsonify({'error': 'Invalid template type'}), 400
     
     return jsonify({'template': template})
+
+@app.route('/api/upload-script', methods=['POST'])
+def upload_script():
+    """Upload a Ruby script file"""
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file provided'}), 400
+    
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'error': 'No file selected'}), 400
+    
+    if not file.filename.endswith('.rb'):
+        return jsonify({'error': 'Only .rb files are allowed'}), 400
+    
+    try:
+        filename = secure_filename(file.filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(filepath)
+        
+        # Read the content to return it
+        with open(filepath, 'r') as f:
+            content = f.read()
+        
+        return jsonify({
+            'success': True,
+            'filename': filename,
+            'content': content,
+            'message': f'Script {filename} uploaded successfully'
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/download-script', methods=['POST'])
+def download_script():
+    """Download the current script as a .rb file"""
+    data = request.json
+    script_content = data.get('script', '')
+    filename = data.get('filename', 'script.rb')
+    
+    if not script_content:
+        return jsonify({'error': 'No script content provided'}), 400
+    
+    # Ensure filename is safe and ends with .rb
+    filename = secure_filename(filename)
+    if not filename.endswith('.rb'):
+        filename += '.rb'
+    
+    try:
+        # Save to temp file and send
+        temp_path = os.path.join(tempfile.gettempdir(), filename)
+        with open(temp_path, 'w') as f:
+            f.write(script_content)
+        
+        return send_file(temp_path, as_attachment=True, download_name=filename)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/generate-markdown', methods=['POST'])
+def generate_markdown():
+    """Generate markdown documentation for a Ruby script using AI"""
+    data = request.json
+    script_content = data.get('script', '')
+    script_name = data.get('filename', 'script.rb')
+    
+    if not script_content:
+        return jsonify({'error': 'No script content provided'}), 400
+    
+    try:
+        markdown = ai_service.generate_markdown(script_content, script_name)
+        return jsonify({'markdown': markdown})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/download-markdown', methods=['POST'])
+def download_markdown():
+    """Download markdown documentation as a .md file"""
+    data = request.json
+    markdown_content = data.get('markdown', '')
+    filename = data.get('filename', 'script.md')
+    
+    if not markdown_content:
+        return jsonify({'error': 'No markdown content provided'}), 400
+    
+    # Ensure filename is safe and ends with .md
+    filename = secure_filename(filename)
+    if not filename.endswith('.md'):
+        filename += '.md'
+    
+    try:
+        # Save to temp file and send
+        temp_path = os.path.join(tempfile.gettempdir(), filename)
+        with open(temp_path, 'w') as f:
+            f.write(markdown_content)
+        
+        return send_file(temp_path, as_attachment=True, download_name=filename)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/list-uploaded-scripts', methods=['GET'])
+def list_uploaded_scripts():
+    """List all uploaded script files"""
+    try:
+        files = [f for f in os.listdir(app.config['UPLOAD_FOLDER']) if f.endswith('.rb')]
+        return jsonify({'files': files})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/load-uploaded-script/<filename>', methods=['GET'])
+def load_uploaded_script(filename):
+    """Load an uploaded script by filename"""
+    try:
+        filename = secure_filename(filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        
+        if not os.path.exists(filepath):
+            return jsonify({'error': 'File not found'}), 404
+        
+        with open(filepath, 'r') as f:
+            content = f.read()
+        
+        return jsonify({'filename': filename, 'content': content})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     import os

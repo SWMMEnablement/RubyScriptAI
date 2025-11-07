@@ -39,6 +39,13 @@
                         <button id="explainScript" class="btn btn-info">💡 Explain Script</button>
                     </div>
                 </div>
+                <div class="file-actions">
+                    <input type="file" id="fileUpload" accept=".rb" style="display: none;" />
+                    <button id="uploadBtn" class="btn btn-sm">📂 Upload .rb</button>
+                    <button id="downloadBtn" class="btn btn-sm">💾 Download .rb</button>
+                    <button id="generateMarkdownBtn" class="btn btn-sm">📝 Generate Markdown</button>
+                    <button id="downloadMarkdownBtn" class="btn btn-sm" style="display: none;">📥 Download .md</button>
+                </div>
                 <textarea id="codeEditor"># Write your ICM Ruby script here
 # Example:
 net = WSApplication.current_network
@@ -61,13 +68,24 @@ puts "Total nodes: #{net.row_objects('_nodes').length}"
         <div class="ai-assistant">
             <div class="panel-header">
                 <h2>🤖 AI Assistant</h2>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="chat">Chat</button>
+                    <button class="tab-btn" data-tab="markdown">Markdown</button>
+                </div>
             </div>
-            <div id="aiResponse" class="ai-content">
-                <p class="placeholder">Ask questions about ICM Ruby scripting or click "Explain Script" to analyze your code.</p>
+            <div id="chatTab" class="tab-content active">
+                <div id="aiResponse" class="ai-content">
+                    <p class="placeholder">Ask questions about ICM Ruby scripting or click "Explain Script" to analyze your code.</p>
+                </div>
+                <div class="ai-input-group">
+                    <input type="text" id="aiQuestion" placeholder="Ask a question about ICM Ruby scripting..." />
+                    <button id="askAI" class="btn btn-primary">Ask AI</button>
+                </div>
             </div>
-            <div class="ai-input-group">
-                <input type="text" id="aiQuestion" placeholder="Ask a question about ICM Ruby scripting..." />
-                <button id="askAI" class="btn btn-primary">Ask AI</button>
+            <div id="markdownTab" class="tab-content">
+                <div id="markdownContent" class="markdown-preview">
+                    <p class="placeholder">Click "Generate Markdown" to create documentation for your script.</p>
+                </div>
             </div>
         </div>
 

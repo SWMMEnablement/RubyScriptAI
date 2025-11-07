@@ -150,3 +150,43 @@ Provide a detailed answer with examples:"""
         )
         
         return response.choices[0].message.content
+    
+    def generate_markdown(self, script_content, script_name="script.rb"):
+        """Generate markdown documentation for a Ruby script"""
+        if not self.ai_available or not self.client:
+            raise Exception("AI service is not available. Please configure the AI integration.")
+        
+        # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
+        # do not change this unless explicitly requested by the user
+        prompt = f"""You are an expert in InfoWorks ICM Ruby scripting and technical documentation.
+Generate comprehensive markdown documentation for the following Ruby script.
+
+The documentation should include:
+1. Title with the script name
+2. Description - what the script does
+3. Purpose - why you would use this script
+4. Prerequisites - what needs to be set up or available
+5. Usage instructions - how to run the script
+6. Code breakdown - explanation of key sections
+7. Expected output - what results to expect
+8. Notes and warnings - any important considerations
+
+Script name: {script_name}
+
+Script:
+```ruby
+{script_content}
+```
+
+Generate well-formatted markdown documentation:"""
+
+        response = self.client.chat.completions.create(
+            model="gpt-5",
+            messages=[
+                {"role": "system", "content": f"You are an expert in InfoWorks ICM Ruby scripting and technical documentation. Use this context:\n{self.icm_context}"},
+                {"role": "user", "content": prompt}
+            ],
+            max_completion_tokens=8192
+        )
+        
+        return response.choices[0].message.content

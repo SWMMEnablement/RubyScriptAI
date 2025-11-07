@@ -269,3 +269,188 @@ style.textContent = `
     }
 `;
 document.head.appendChild(style);
+
+// File Management Functions
+let currentMarkdown = '';
+let currentFilename = 'script.rb';
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Existing code runs first...
+    
+    // File management event listeners
+    document.getElementById('uploadBtn').addEventListener('click', () => {
+        document.getElementById('fileUpload').click();
+    });
+    
+    document.getElementById('fileUpload').addEventListener('change', handleFileUpload);
+    document.getElementById('downloadBtn').addEventListener('click', downloadScript);
+    document.getElementById('generateMarkdownBtn').addEventListener('click', generateMarkdown);
+    document.getElementById('downloadMarkdownBtn').addEventListener('click', downloadMarkdown);
+    
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tabName = this.dataset.tab;
+            switchTab(tabName);
+        });
+    });
+});
+
+async function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    try {
+        const response = await fetch('/api/upload-script', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            editor.setValue(data.content);
+            currentFilename = data.filename;
+            showNotification(`Uploaded: ${data.filename}`, 'success');
+        } else {
+            showNotification('Upload failed: ' + data.error, 'error');
+        }
+    } catch (error) {
+        showNotification('Upload error: ' + error.message, 'error');
+    }
+    
+    // Reset file input
+    event.target.value = '';
+}
+
+async function downloadScript() {
+    const script = editor.getValue();
+    if (!script.trim()) {
+        showNotification('No script to download', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/download-script', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                script: script,
+                filename: currentFilename
+            })
+        });
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = currentFilename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+            showNotification('Script downloaded!', 'success');
+        } else {
+            showNotification('Download failed', 'error');
+        }
+    } catch (error) {
+        showNotification('Download error: ' + error.message, 'error');
+    }
+}
+
+async function generateMarkdown() {
+    const script = editor.getValue();
+    if (!script.trim()) {
+        showNotification('Please write a script first', 'error');
+        return;
+    }
+    
+    const markdownDiv = document.getElementById('markdownContent');
+    markdownDiv.innerHTML = '<div class="loading-spinner"></div> Generating documentation...';
+    
+    try {
+        const response = await fetch('/api/generate-markdown', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                script: script,
+                filename: currentFilename
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.markdown) {
+            currentMarkdown = data.markdown;
+            markdownDiv.innerHTML = formatMarkdown(data.markdown);
+            document.getElementById('downloadMarkdownBtn').style.display = 'inline-block';
+            switchTab('markdown');
+            showNotification('Markdown documentation generated!', 'success');
+        } else {
+            markdownDiv.innerHTML = `<p class="error">Error: ${data.error}</p>`;
+            showNotification('Failed to generate markdown', 'error');
+        }
+    } catch (error) {
+        markdownDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+        showNotification('Markdown generation error: ' + error.message, 'error');
+    }
+}
+
+async function downloadMarkdown() {
+    if (!currentMarkdown) {
+        showNotification('No markdown to download', 'error');
+        return;
+    }
+    
+    const mdFilename = currentFilename.replace('.rb', '.md');
+    
+    try {
+        const response = await fetch('/api/download-markdown', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                markdown: currentMarkdown,
+                filename: mdFilename
+            })
+        });
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = mdFilename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+            showNotification('Markdown downloaded!', 'success');
+        } else {
+            showNotification('Download failed', 'error');
+        }
+    } catch (error) {
+        showNotification('Download error: ' + error.message, 'error');
+    }
+}
+
+function switchTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    if (tabName === 'chat') {
+        document.getElementById('chatTab').classList.add('active');
+    } else if (tabName === 'markdown') {
+        document.getElementById('markdownTab').classList.add('active');
+    }
+}
