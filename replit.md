@@ -68,6 +68,8 @@ Key classes and methods documented:
 - Integrated OpenAI for script explanations and Q&A
 - Configured production deployment with Gunicorn
 - Added security controls (dangerous operation filtering, timeouts, size limits)
+- Added comprehensive API documentation page with all ICM Ruby classes
+- Fixed deployment imports by using relative imports and proper package structure
 
 ## Notes
 - AI integration uses Replit AI Integrations (no API key required, billed to credits)

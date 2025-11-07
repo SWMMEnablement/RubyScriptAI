@@ -2,7 +2,7 @@ import os
 import subprocess
 import tempfile
 from flask import Flask, render_template, request, jsonify
-from ai_service import AIService
+from .ai_service import AIService
 
 app = Flask(__name__)
 ai_service = AIService()
