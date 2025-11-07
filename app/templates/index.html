@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICM Ruby Script Runner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔷 InfoWorks ICM Ruby Script Runner</h1>
+            <p>Write, run, and get AI-powered explanations for ICM Ruby scripts</p>
+        </header>
+
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="panel-header">
+                    <h2>Script Editor</h2>
+                    <div class="button-group">
+                        <select id="templateSelect" class="template-select">
+                            <option value="">Load Template...</option>
+                            <option value="iterate_nodes">Iterate Nodes</option>
+                            <option value="iterate_links">Iterate Links</option>
+                            <option value="select_by_criteria">Select by Criteria</option>
+                            <option value="modify_fields">Modify Fields</option>
+                            <option value="export_csv">Export to CSV</option>
+                            <option value="import_data">Import Data</option>
+                        </select>
+                        <button id="loadExample" class="btn btn-secondary">Load Example</button>
+                        <button id="runScript" class="btn btn-primary">▶ Run Script</button>
+                        <button id="explainScript" class="btn btn-info">💡 Explain Script</button>
+                    </div>
+                </div>
+                <textarea id="codeEditor"># Write your ICM Ruby script here
+# Example:
+net = WSApplication.current_network
+puts "Network version: #{WSApplication.version}"
+puts "Total nodes: #{net.row_objects('_nodes').length}"
+</textarea>
+            </div>
+
+            <div class="output-panel">
+                <div class="panel-header">
+                    <h2>Output</h2>
+                    <button id="clearOutput" class="btn btn-small">Clear</button>
+                </div>
+                <div id="output" class="output-content">
+                    <p class="placeholder">Script output will appear here...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="ai-assistant">
+            <div class="panel-header">
+                <h2>🤖 AI Assistant</h2>
+            </div>
+            <div id="aiResponse" class="ai-content">
+                <p class="placeholder">Ask questions about ICM Ruby scripting or click "Explain Script" to analyze your code.</p>
+            </div>
+            <div class="ai-input-group">
+                <input type="text" id="aiQuestion" placeholder="Ask a question about ICM Ruby scripting..." />
+                <button id="askAI" class="btn btn-primary">Ask AI</button>
+            </div>
+        </div>
+
+        <div class="examples-section">
+            <h3>Example Scripts</h3>
+            <div class="examples-grid">
+                <div class="example-card" data-example="hello">
+                    <h4>Hello World</h4>
+                    <p>Basic script output</p>
+                </div>
+                <div class="example-card" data-example="list_nodes">
+                    <h4>List All Nodes</h4>
+                    <p>Iterate through network nodes</p>
+                </div>
+                <div class="example-card" data-example="select_links">
+                    <h4>Select Large Links</h4>
+                    <p>Select links by diameter</p>
+                </div>
+                <div class="example-card" data-example="modify_elevation">
+                    <h4>Modify Elevations</h4>
+                    <p>Adjust ground levels</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/ruby/ruby.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
