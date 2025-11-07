@@ -47,14 +47,23 @@ Key classes and methods documented:
 - ODIC/ODEC: Import/export functionality
 
 ## Dependencies
-- Python: flask, openai (via Replit AI Integrations)
+- Python: flask, gunicorn, openai (via Replit AI Integrations)
 - Ruby: 3.2
 - Frontend: CodeMirror for syntax highlighting
+
+## Deployment
+- **Target**: Autoscale deployment (stateless web application)
+- **Production Server**: Gunicorn with 2 workers
+- **Run Command**: `gunicorn --bind=0.0.0.0:5000 --reuse-port --workers=2 app.main:app`
+- **Port**: 5000
+- Debug mode automatically disabled in production
 
 ## Recent Changes
 - 2025-11-07: Initial project setup with Flask backend, AI service, and web interface
 - Created example scripts covering basic to advanced ICM Ruby operations
 - Integrated OpenAI for script explanations and Q&A
+- Configured production deployment with Gunicorn
+- Added security controls (dangerous operation filtering, timeouts, size limits)
 
 ## Notes
 - AI integration uses Replit AI Integrations (no API key required, billed to credits)
