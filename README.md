@@ -64,6 +64,10 @@ net.commit('Description')
 - CodeMirror for code editing
 - Modern responsive web interface
 
+## Security Notice
+
+**⚠️ Important**: This application executes Ruby code on the server. While basic security controls are in place (dangerous operation filtering, timeouts, script size limits), this tool should only be used in trusted, development environments. **Do not expose this application to the public internet** without implementing proper authentication and additional sandboxing.
+
 ## Note
 
 This application provides a learning and development environment for ICM Ruby scripts. Full functionality of ICM-specific APIs requires InfoWorks ICM software installation.

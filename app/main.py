@@ -13,12 +13,31 @@ def index():
 
 @app.route('/api/run-script', methods=['POST'])
 def run_script():
-    """Execute Ruby script and return output"""
+    """Execute Ruby script and return output
+    
+    WARNING: This endpoint executes arbitrary Ruby code without sandboxing.
+    Only use in trusted environments. Do not expose to public internet.
+    """
     data = request.json
     script_content = data.get('script', '')
     
     if not script_content:
         return jsonify({'error': 'No script provided'}), 400
+    
+    if len(script_content) > 50000:
+        return jsonify({'error': 'Script too large (max 50KB)'}), 400
+    
+    dangerous_patterns = [
+        'system(', 'exec(', '`', 'File.delete', 'FileUtils.rm',
+        'require "fileutils"', 'require \'fileutils\'',
+        'IO.popen', 'fork', 'spawn'
+    ]
+    
+    for pattern in dangerous_patterns:
+        if pattern in script_content:
+            return jsonify({
+                'error': f'Script contains potentially dangerous operation: {pattern}. For security, this is not allowed.'
+            }), 403
     
     try:
         with tempfile.NamedTemporaryFile(mode='w', suffix='.rb', delete=False) as f:
@@ -42,6 +61,7 @@ def run_script():
         })
     
     except subprocess.TimeoutExpired:
+        os.unlink(script_path) if 'script_path' in locals() else None
         return jsonify({'error': 'Script execution timed out (30s limit)'}), 408
     except Exception as e:
         return jsonify({'error': str(e)}), 500

@@ -1,18 +1,39 @@
 import os
-from openai import OpenAI
+
+try:
+    from openai import OpenAI
+    OPENAI_AVAILABLE = True
+except ImportError:
+    OPENAI_AVAILABLE = False
+    OpenAI = None
 
 AI_INTEGRATIONS_OPENAI_API_KEY = os.environ.get("AI_INTEGRATIONS_OPENAI_API_KEY")
 AI_INTEGRATIONS_OPENAI_BASE_URL = os.environ.get("AI_INTEGRATIONS_OPENAI_BASE_URL")
 
 class AIService:
     def __init__(self):
-        # This is using Replit's AI Integrations service, which provides OpenAI-compatible API access
-        self.client = OpenAI(
-            api_key=AI_INTEGRATIONS_OPENAI_API_KEY,
-            base_url=AI_INTEGRATIONS_OPENAI_BASE_URL
-        )
+        self.client = None
+        self.ai_available = False
         
-        # Load ICM Ruby documentation context
+        if not OPENAI_AVAILABLE:
+            print("Warning: OpenAI package not installed. AI features will be disabled.")
+            self.icm_context = self._load_icm_context()
+            return
+        
+        if not AI_INTEGRATIONS_OPENAI_API_KEY or not AI_INTEGRATIONS_OPENAI_BASE_URL:
+            print("Warning: AI integration not configured. AI features will be disabled.")
+            self.icm_context = self._load_icm_context()
+            return
+        
+        try:
+            self.client = OpenAI(
+                api_key=AI_INTEGRATIONS_OPENAI_API_KEY,
+                base_url=AI_INTEGRATIONS_OPENAI_BASE_URL
+            )
+            self.ai_available = True
+        except Exception as e:
+            print(f"Warning: Failed to initialize AI client: {e}")
+        
         self.icm_context = self._load_icm_context()
     
     def _load_icm_context(self):
@@ -76,6 +97,9 @@ Common Patterns:
     
     def explain_script(self, script_content):
         """Explain what an ICM Ruby script does"""
+        if not self.ai_available or not self.client:
+            raise Exception("AI service is not available. Please configure the AI integration.")
+        
         # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
         # do not change this unless explicitly requested by the user
         prompt = f"""You are an expert in InfoWorks ICM Ruby scripting. 
@@ -104,6 +128,9 @@ Provide a helpful explanation:"""
     
     def answer_question(self, question):
         """Answer questions about ICM Ruby scripting"""
+        if not self.ai_available or not self.client:
+            raise Exception("AI service is not available. Please configure the AI integration.")
+        
         # the newest OpenAI model is "gpt-5" which was released August 7, 2025.
         # do not change this unless explicitly requested by the user
         prompt = f"""You are an expert in InfoWorks ICM Ruby scripting.
