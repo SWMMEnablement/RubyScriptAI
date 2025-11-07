@@ -203,7 +203,7 @@ def upload_script():
     if file.filename == '':
         return jsonify({'error': 'No file selected'}), 400
     
-    if not file.filename.endswith('.rb'):
+    if not file.filename.lower().endswith('.rb'):
         return jsonify({'error': 'Only .rb files are allowed'}), 400
     
     try:
@@ -245,7 +245,17 @@ def download_script():
         with open(temp_path, 'w') as f:
             f.write(script_content)
         
-        return send_file(temp_path, as_attachment=True, download_name=filename)
+        response = send_file(temp_path, as_attachment=True, download_name=filename)
+        
+        # Cleanup temp file after sending
+        @response.call_on_close
+        def cleanup():
+            try:
+                os.unlink(temp_path)
+            except:
+                pass
+        
+        return response
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -286,7 +296,17 @@ def download_markdown():
         with open(temp_path, 'w') as f:
             f.write(markdown_content)
         
-        return send_file(temp_path, as_attachment=True, download_name=filename)
+        response = send_file(temp_path, as_attachment=True, download_name=filename)
+        
+        # Cleanup temp file after sending
+        @response.call_on_close
+        def cleanup():
+            try:
+                os.unlink(temp_path)
+            except:
+                pass
+        
+        return response
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
