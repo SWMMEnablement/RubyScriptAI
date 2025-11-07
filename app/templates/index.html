@@ -43,6 +43,7 @@
                     <input type="file" id="fileUpload" accept=".rb" style="display: none;" />
                     <button id="uploadBtn" class="btn btn-sm">📂 Upload .rb</button>
                     <button id="downloadBtn" class="btn btn-sm">💾 Download .rb</button>
+                    <button id="githubBrowserBtn" class="btn btn-sm">🔗 GitHub Browser</button>
                     <button id="generateMarkdownBtn" class="btn btn-sm">📝 Generate Markdown</button>
                     <button id="downloadMarkdownBtn" class="btn btn-sm" style="display: none;">📥 Download .md</button>
                 </div>
@@ -85,6 +86,32 @@ puts "Total nodes: #{net.row_objects('_nodes').length}"
             <div id="markdownTab" class="tab-content">
                 <div id="markdownContent" class="markdown-preview">
                     <p class="placeholder">Click "Generate Markdown" to create documentation for your script.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- GitHub Browser Modal -->
+        <div id="githubModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🔗 GitHub Browser</h2>
+                    <button id="closeGithubModal" class="btn-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="github-search">
+                        <input type="text" id="githubSearch" placeholder="Search repositories or files..." />
+                        <select id="githubFilter" class="filter-select">
+                            <option value="all">All Files</option>
+                            <option value="rb">.rb files only</option>
+                            <option value="md">.md files only</option>
+                        </select>
+                    </div>
+                    <div class="github-breadcrumb">
+                        <span id="githubPath">Repositories</span>
+                    </div>
+                    <div id="githubContent" class="github-file-list">
+                        <p class="placeholder">Loading repositories...</p>
+                    </div>
                 </div>
             </div>
         </div>

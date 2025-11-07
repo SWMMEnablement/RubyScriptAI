@@ -454,3 +454,267 @@ function switchTab(tabName) {
         document.getElementById('markdownTab').classList.add('active');
     }
 }
+
+// GitHub Browser Functionality
+let currentRepo = null;
+let currentPath = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+    // GitHub browser event listeners
+    document.getElementById('githubBrowserBtn').addEventListener('click', openGithubBrowser);
+    document.getElementById('closeGithubModal').addEventListener('click', closeGithubModal);
+    document.getElementById('githubSearch').addEventListener('input', debounce(searchGithub, 500));
+    
+    // Close modal when clicking outside
+    document.getElementById('githubModal').addEventListener('click', function(e) {
+        if (e.target.id === 'githubModal') {
+            closeGithubModal();
+        }
+    });
+});
+
+async function openGithubBrowser() {
+    document.getElementById('githubModal').style.display = 'flex';
+    currentRepo = null;
+    currentPath = '';
+    await loadRepositories();
+}
+
+function closeGithubModal() {
+    document.getElementById('githubModal').style.display = 'none';
+}
+
+async function loadRepositories() {
+    const content = document.getElementById('githubContent');
+    content.innerHTML = '<div class="loading-spinner"></div> Loading repositories...';
+    document.getElementById('githubPath').textContent = 'Repositories';
+    
+    try {
+        const response = await fetch('/api/github/repositories');
+        const data = await response.json();
+        
+        if (data.error) {
+            content.innerHTML = `<p class="error">${escapeHtml(data.error)}</p>`;
+            return;
+        }
+        
+        if (data.repositories.length === 0) {
+            content.innerHTML = '<p class="placeholder">No repositories found</p>';
+            return;
+        }
+        
+        let html = '<div class="file-list">';
+        data.repositories.forEach(repo => {
+            html += `
+                <div class="file-item repository" data-repo="${escapeHtml(repo.full_name)}">
+                    <span class="file-icon">📁</span>
+                    <div class="file-info">
+                        <div class="file-name">${escapeHtml(repo.name)}</div>
+                        ${repo.description ? `<div class="file-desc">${escapeHtml(repo.description)}</div>` : ''}
+                    </div>
+                    ${repo.private ? '<span class="private-badge">Private</span>' : ''}
+                </div>
+            `;
+        });
+        html += '</div>';
+        content.innerHTML = html;
+        
+        // Add click handlers for repositories
+        document.querySelectorAll('.file-item.repository').forEach(item => {
+            item.addEventListener('click', function() {
+                const repo = this.dataset.repo;
+                loadRepositoryContents(repo, '');
+            });
+        });
+    } catch (error) {
+        content.innerHTML = `<p class="error">Failed to load repositories: ${escapeHtml(error.message)}</p>`;
+    }
+}
+
+async function loadRepositoryContents(repo, path) {
+    currentRepo = repo;
+    currentPath = path;
+    
+    const content = document.getElementById('githubContent');
+    content.innerHTML = '<div class="loading-spinner"></div> Loading...';
+    
+    const pathDisplay = path ? `${repo} / ${path}` : repo;
+    document.getElementById('githubPath').innerHTML = `
+        <span class="breadcrumb-link" onclick="loadRepositories()">Repositories</span> / 
+        <span>${escapeHtml(pathDisplay)}</span>
+    `;
+    
+    try {
+        const response = await fetch(`/api/github/contents?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}`);
+        const data = await response.json();
+        
+        if (data.error) {
+            content.innerHTML = `<p class="error">${escapeHtml(data.error)}</p>`;
+            return;
+        }
+        
+        if (data.contents.length === 0) {
+            content.innerHTML = '<p class="placeholder">Empty directory</p>';
+            return;
+        }
+        
+        // Filter and sort: directories first, then .rb and .md files
+        const filtered = data.contents.filter(item => 
+            item.type === 'dir' || 
+            item.name.endsWith('.rb') || 
+            item.name.endsWith('.md')
+        );
+        
+        let html = '<div class="file-list">';
+        
+        // Add directories
+        filtered.filter(item => item.type === 'dir').forEach(item => {
+            html += `
+                <div class="file-item directory" data-repo="${escapeHtml(repo)}" data-path="${escapeHtml(item.path)}">
+                    <span class="file-icon">📁</span>
+                    <div class="file-info">
+                        <div class="file-name">${escapeHtml(item.name)}</div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        // Add files
+        filtered.filter(item => item.type === 'file').forEach(item => {
+            const icon = item.name.endsWith('.rb') ? '💎' : '📄';
+            html += `
+                <div class="file-item file" data-repo="${escapeHtml(repo)}" data-path="${escapeHtml(item.path)}">
+                    <span class="file-icon">${icon}</span>
+                    <div class="file-info">
+                        <div class="file-name">${escapeHtml(item.name)}</div>
+                        <div class="file-size">${formatFileSize(item.size)}</div>
+                    </div>
+                    <button class="btn-import">Import</button>
+                </div>
+            `;
+        });
+        
+        if (filtered.length === 0) {
+            html = '<p class="placeholder">No .rb or .md files found in this directory</p>';
+        } else {
+            html += '</div>';
+        }
+        
+        content.innerHTML = html;
+        
+        // Add click handlers
+        document.querySelectorAll('.file-item.directory').forEach(item => {
+            item.addEventListener('click', function() {
+                const repo = this.dataset.repo;
+                const path = this.dataset.path;
+                loadRepositoryContents(repo, path);
+            });
+        });
+        
+        document.querySelectorAll('.btn-import').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
+                e.stopPropagation();
+                const fileItem = this.closest('.file-item');
+                const repo = fileItem.dataset.repo;
+                const path = fileItem.dataset.path;
+                await importGithubFile(repo, path);
+            });
+        });
+    } catch (error) {
+        content.innerHTML = `<p class="error">Failed to load contents: ${escapeHtml(error.message)}</p>`;
+    }
+}
+
+async function importGithubFile(repo, path) {
+    try {
+        const response = await fetch(`/api/github/file?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}`);
+        const data = await response.json();
+        
+        if (data.error) {
+            showNotification('Import failed: ' + data.error, 'error');
+            return;
+        }
+        
+        editor.setValue(data.content);
+        currentFilename = data.filename;
+        closeGithubModal();
+        showNotification(`Imported: ${data.filename}`, 'success');
+    } catch (error) {
+        showNotification('Import error: ' + error.message, 'error');
+    }
+}
+
+async function searchGithub() {
+    const query = document.getElementById('githubSearch').value.trim();
+    const filter = document.getElementById('githubFilter').value;
+    
+    if (!query) {
+        loadRepositories();
+        return;
+    }
+    
+    const content = document.getElementById('githubContent');
+    content.innerHTML = '<div class="loading-spinner"></div> Searching...';
+    document.getElementById('githubPath').textContent = `Search results for "${query}"`;
+    
+    try {
+        const ext = filter !== 'all' ? filter : null;
+        const url = `/api/github/search?q=${encodeURIComponent(query)}${ext ? `&ext=${ext}` : ''}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.error) {
+            content.innerHTML = `<p class="error">${escapeHtml(data.error)}</p>`;
+            return;
+        }
+        
+        if (data.results.length === 0) {
+            content.innerHTML = '<p class="placeholder">No results found</p>';
+            return;
+        }
+        
+        let html = '<div class="file-list">';
+        data.results.forEach(item => {
+            const icon = item.name.endsWith('.rb') ? '💎' : '📄';
+            html += `
+                <div class="file-item file" data-repo="${escapeHtml(item.repository)}" data-path="${escapeHtml(item.path)}">
+                    <span class="file-icon">${icon}</span>
+                    <div class="file-info">
+                        <div class="file-name">${escapeHtml(item.name)}</div>
+                        <div class="file-desc">${escapeHtml(item.repository)} / ${escapeHtml(item.path)}</div>
+                    </div>
+                    <button class="btn-import">Import</button>
+                </div>
+            `;
+        });
+        html += '</div>';
+        content.innerHTML = html;
+        
+        // Add import handlers
+        document.querySelectorAll('.btn-import').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
+                e.stopPropagation();
+                const fileItem = this.closest('.file-item');
+                const repo = fileItem.dataset.repo;
+                const path = fileItem.dataset.path;
+                await importGithubFile(repo, path);
+            });
+        });
+    } catch (error) {
+        content.innerHTML = `<p class="error">Search failed: ${escapeHtml(error.message)}</p>`;
+    }
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+    };
+}

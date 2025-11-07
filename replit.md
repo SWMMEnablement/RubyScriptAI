@@ -17,6 +17,9 @@ A web application for running, explaining, and creating InfoWorks ICM Ruby scrip
 5. Template generator for common ICM tasks
 6. Example scripts library
 7. Comprehensive API documentation with all ICM Ruby classes and methods
+8. File management: Upload/download .rb files
+9. Markdown documentation generation with AI
+10. GitHub integration: Browse and import .rb and .md files from repositories
 
 ## File Structure
 ```
@@ -51,9 +54,10 @@ Key classes and methods documented:
 - ODIC/ODEC: Import/export functionality
 
 ## Dependencies
-- Python: flask, gunicorn, openai (via Replit AI Integrations)
+- Python: flask, gunicorn, openai (via Replit AI Integrations), requests
 - Ruby: 3.2
 - Frontend: CodeMirror for syntax highlighting
+- GitHub: Personal Access Token (stored as GITHUB_TOKEN secret)
 
 ## Deployment
 - **Target**: Autoscale deployment (stateless web application)
@@ -70,6 +74,9 @@ Key classes and methods documented:
 - Added security controls (dangerous operation filtering, timeouts, size limits)
 - Added comprehensive API documentation page with all ICM Ruby classes
 - Fixed deployment imports by using relative imports and proper package structure
+- Added file upload/download functionality for .rb files
+- Implemented AI-powered markdown documentation generation
+- Added GitHub integration for browsing and importing files from repositories
 
 ## Notes
 - AI integration uses Replit AI Integrations (no API key required, billed to credits)

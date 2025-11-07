@@ -4,11 +4,13 @@ import tempfile
 from flask import Flask, render_template, request, jsonify, send_file
 from werkzeug.utils import secure_filename
 from .ai_service import AIService
+from .github_service import GitHubService
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'uploaded_scripts'
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB max file size
 ai_service = AIService()
+github_service = GitHubService()
 
 # Ensure upload directory exists
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
@@ -340,3 +342,67 @@ if __name__ == '__main__':
     import os
     debug_mode = os.environ.get('FLASK_ENV') == 'development'
     app.run(host='0.0.0.0', port=5000, debug=debug_mode)
+
+# GitHub Integration Endpoints
+@app.route('/api/github/repositories', methods=['GET'])
+def get_github_repositories():
+    """Get list of user's GitHub repositories"""
+    try:
+        if not github_service.is_configured():
+            return jsonify({'error': 'GitHub token not configured'}), 401
+        
+        repos = github_service.get_repositories()
+        return jsonify({'repositories': repos})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/github/contents', methods=['GET'])
+def get_github_contents():
+    """Get contents of a repository directory"""
+    repo = request.args.get('repo')
+    path = request.args.get('path', '')
+    
+    if not repo:
+        return jsonify({'error': 'Repository name required'}), 400
+    
+    try:
+        if not github_service.is_configured():
+            return jsonify({'error': 'GitHub token not configured'}), 401
+        
+        contents = github_service.get_repository_contents(repo, path)
+        return jsonify({'contents': contents})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/github/file', methods=['GET'])
+def get_github_file():
+    """Get content of a specific file from GitHub"""
+    repo = request.args.get('repo')
+    path = request.args.get('path')
+    
+    if not repo or not path:
+        return jsonify({'error': 'Repository and path required'}), 400
+    
+    try:
+        if not github_service.is_configured():
+            return jsonify({'error': 'GitHub token not configured'}), 401
+        
+        content = github_service.get_file_content(repo, path)
+        return jsonify({'content': content, 'filename': path.split('/')[-1]})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/github/search', methods=['GET'])
+def search_github_files():
+    """Search for .rb and .md files in user's repositories"""
+    query = request.args.get('q', '')
+    extension = request.args.get('ext')
+    
+    try:
+        if not github_service.is_configured():
+            return jsonify({'error': 'GitHub token not configured'}), 401
+        
+        results = github_service.search_files(query, extension)
+        return jsonify({'results': results})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
